@@ -20,3 +20,14 @@ gym.register(
         "env_cfg_entry_point": f"{__name__}.franka_env_cfg:FrankaTeleopEnvCfg",
     },
 )
+
+_stack_spec = gym.spec("IsaacContrib-Stack-Cube-Franka-IK-Abs")
+gym.register(
+    id="IsaacContrib-Stack-Cube-Franka-IK-Abs-Teleop",
+    entry_point=_stack_spec.entry_point,
+    disable_env_checker=_stack_spec.disable_env_checker,
+    kwargs={
+        **_stack_spec.kwargs,
+        "env_cfg_entry_point": f"{__name__}.stack_env_cfg:FrankaStackTeleopEnvCfg",
+    },
+)

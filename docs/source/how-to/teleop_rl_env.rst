@@ -267,7 +267,7 @@ full set with the Capture SDK and test dependencies available:
 .. code-block:: bash
 
    uv run --extra test --extra teleop --with-editable examples/teleop_franka \
-       python -m pytest examples/teleop_franka/tests/test_franka_teleop.py
+       python -m pytest examples/teleop_franka/tests
 
 These checks do not start an XR session or require a headset. A runtime trial uses the
 ``ovxr`` selection shown above and separately qualifies rendering, streaming, and device input.
@@ -358,6 +358,40 @@ The agent sends the commanded target as its action until the task's own ``succes
 ``time_out`` term ends the episode, and prints each episode's termination terms. Omit
 ``--viz newton_gl`` to run headless. Add ``--dataset_file`` to export the agent's episodes
 as demonstrations with the options described under `Record demonstrations`_.
+
+Drive an arm and a gripper from one agent
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The example package also registers ``IsaacContrib-Stack-Cube-Franka-IK-Abs-Teleop``, which adds
+``presets=agent`` to the existing absolute-pose cube-stacking task. Its agent sends one
+eight-value action: an end-effector pose and a gripper value. The arm action declares the
+agent source. The gripper action declares an input without a source, so it reads the same
+sample, and each input's ``action_adapter`` takes its part of the vector:
+
+.. code-block:: python
+
+   self.actions.arm_action.input = TeleopInputCfg(
+       source=AgentSourceCfg(action_dim=8, action_description=ACTION_DESCRIPTION, observation_groups=["agent"]),
+       action_adapter=end_effector_pose_action,
+   )
+   self.actions.gripper_action.input = TeleopInputCfg(action_adapter=gripper_command)
+
+The ``agent`` observation group reports the end-effector pose, the cube poses, and the finger
+positions in the robot base frame, from the stacking task's own observation terms.
+
+.. code-block:: bash
+
+   uv run --extra teleop --extra ovphysx --with-editable examples/teleop_franka isaaclab play \
+       --task IsaacContrib-Stack-Cube-Franka-IK-Abs-Teleop --num_envs 1 --viz newton_gl \
+       presets=agent env.actions.arm_action.input.source.wait_for_agent=true
+
+   uv run --extra teleop python examples/teleop_franka/stack_agent.py --episodes 3 --stop
+
+The example agent picks each cube from above and stacks cube 2 on cube 1 and cube 3 on cube 2
+until the task's own ``success`` term ends the episode. It moves the commanded pose at
+0.1 m/s, which the arm's wrist joints can follow. Keep the task's default physics: with
+``physics=newton_mjwarp`` stacked cubes rest farther apart than the ``success`` term's height
+tolerance, so episodes end on ``time_out``.
 
 Wait for the agent, or run in real time
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

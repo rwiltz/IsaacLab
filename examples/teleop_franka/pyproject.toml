@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "isaaclab-teleop-franka-example"
 version = "0.1.0"
-description = "Capture keyboard and Quest controller configuration examples for the Franka Reach RL task."
+description = "Capture keyboard, Quest controller, and agent input examples for Franka Reach and cube stacking."
 requires-python = ">=3.12"
 dependencies = ["isaaclab-tasks", "isaaclab-teleop"]
 
