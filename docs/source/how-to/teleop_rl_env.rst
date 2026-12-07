@@ -224,7 +224,7 @@ Quest controller input
 
 For Quest controllers, install the repository's ``ovxr`` extra as described in
 :ref:`ovxr-teleoperation` and complete its CloudXR prerequisites. This selection includes
-Capture 1.7.118rc1 and the standalone OVXR runtime on Linux x86-64 with Python 3.12;
+Capture 1.7.135 and the standalone OVXR runtime on Linux x86-64 with Python 3.12;
 no local dependency edits are required. Then use:
 
 .. code-block:: bash
@@ -352,7 +352,7 @@ joint positions. Start playback, then the example agent from a second terminal:
        physics=newton_mjwarp presets=diffik_abs,agent \
        env.actions.arm_action.input.source.wait_for_agent=true
 
-   uv run --extra teleop python examples/teleop_franka/reach_agent.py --episodes 3 --stop
+   uv run --extra teleop python scripts/environments/agent_input/franka_reach_agent.py --episodes 3 --stop
 
 The agent sends the commanded target as its action until the task's own ``success`` or
 ``time_out`` term ends the episode, and prints each episode's termination terms. Omit
