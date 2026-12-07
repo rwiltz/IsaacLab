@@ -83,7 +83,8 @@ def test_grasp_orientation_points_down_and_follows_the_cube_within_a_quarter_tur
     import math
     from pathlib import Path
 
-    spec = importlib.util.spec_from_file_location("stack_agent", Path(__file__).parents[1] / "stack_agent.py")
+    script = Path(__file__).parents[3] / "scripts" / "environments" / "agent_input" / "franka_stack_agent.py"
+    spec = importlib.util.spec_from_file_location("franka_stack_agent", script)
     stack_agent = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(stack_agent)
 

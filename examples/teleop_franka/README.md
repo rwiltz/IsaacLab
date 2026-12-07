@@ -26,7 +26,8 @@ The package also registers `IsaacContrib-Stack-Cube-Franka-IK-Abs-Teleop`, which
 `presets=agent` to the existing absolute-pose cube-stacking task without modifying it.
 One agent action drives two controllers: [the task configuration](isaaclab_teleop_franka/stack_env_cfg.py)
 declares the agent source on the arm action, and the gripper action reads the same sample.
-[`stack_agent.py`](stack_agent.py) picks and stacks the three cubes until the task's own
+[`franka_stack_agent.py`](../../scripts/environments/agent_input/franka_stack_agent.py)
+picks and stacks the three cubes until the task's own
 `success` term ends the episode. The
 [workflow guide](../../docs/source/how-to/teleop_rl_env.rst#drive-an-arm-and-a-gripper-from-one-agent)
 has the commands.

@@ -385,7 +385,7 @@ positions in the robot base frame, from the stacking task's own observation term
        --task IsaacContrib-Stack-Cube-Franka-IK-Abs-Teleop --num_envs 1 --viz newton_gl \
        presets=agent env.actions.arm_action.input.source.wait_for_agent=true
 
-   uv run --extra teleop python examples/teleop_franka/stack_agent.py --episodes 3 --stop
+   uv run --extra teleop python scripts/environments/agent_input/franka_stack_agent.py --episodes 3 --stop
 
 The example agent picks each cube from above and stacks cube 2 on cube 1 and cube 3 on cube 2
 until the task's own ``success`` term ends the episode. It moves the commanded pose at
