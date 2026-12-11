@@ -37,13 +37,23 @@ CUBE_PROPERTIES = [
 ]
 
 
-def cube(name: str, color: str, position: tuple[float, float, float]) -> RigidObjectCfg:
+CUBE_SIZE = 0.0468
+"""Edge of a stacking cube [m]."""
+
+
+def cube(name: str, color: tuple[float, float, float], position: tuple[float, float, float]) -> RigidObjectCfg:
     """Return one of the stacking cubes, which rests on the table at ``position``."""
     return RigidObjectCfg(
         prim_path=f"{{ENV_REGEX_NS}}/{name}",
         init_state=RigidObjectCfg.InitialStateCfg(pos=position),
-        spawn=sim_utils.UsdFileCfg(
-            usd_path=f"{ISAAC_NUCLEUS_DIR}/Props/Blocks/{color}_block.usd", rigid_props=CUBE_PROPERTIES
+        # A primitive, not MDP1's ``Props/Blocks`` asset: Newton fits that asset's ``boundingCube`` collider to the
+        # axes of its mesh, which are not the block's, and gets a box up to 16 mm wider than the block.
+        spawn=sim_utils.CuboidCfg(
+            size=(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE),
+            rigid_props=CUBE_PROPERTIES,
+            collision_props=sim_utils.UsdPhysicsCollisionCfg(),
+            mass_props=sim_utils.MassCfg(mass=0.02),
+            visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=color),
         ),
     )
 
@@ -64,9 +74,9 @@ class StackSceneCfg(InteractiveSceneCfg):
     light = AssetBaseCfg(
         prim_path="/World/light", spawn=sim_utils.DomeLightCfg(color=(0.75, 0.75, 0.75), intensity=3000.0)
     )
-    cube_1: RigidObjectCfg = cube("Cube_1", "blue", (0.4, 0.0, 0.0203))
-    cube_2: RigidObjectCfg = cube("Cube_2", "red", (0.55, 0.05, 0.0203))
-    cube_3: RigidObjectCfg = cube("Cube_3", "green", (0.6, -0.1, 0.0203))
+    cube_1: RigidObjectCfg = cube("Cube_1", (0.0, 0.0, 0.8), (0.4, 0.0, 0.0203))
+    cube_2: RigidObjectCfg = cube("Cube_2", (0.8, 0.0, 0.0), (0.55, 0.05, 0.0203))
+    cube_3: RigidObjectCfg = cube("Cube_3", (0.0, 0.6, 0.0), (0.6, -0.1, 0.0203))
 
 
 @configclass

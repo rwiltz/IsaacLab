@@ -133,8 +133,7 @@ TASK = mdp2.TaskCfg(
         "success": mdp2.Termination(
             stack.stacked,
             inputs={**cube_poses, **cube_velocities, "joint_pos": robot.joint_pos, "joint_ids": fingers},
-            # Newton holds a cube at rest about 6 mm off the one below, where MDP1 allows 5 mm for PhysX.
-            params={"open_position": OPEN_POSITION, "height_threshold": 0.01},
+            params={"open_position": OPEN_POSITION},
         ),
         "time_out": mdp2.TimeLimit(episode_length_s=30.0),
         # A cube that falls off the table ends the episode as a time-out, so that only a standing stack terminates it.

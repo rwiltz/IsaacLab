@@ -16,14 +16,18 @@ import math
 import numpy as np
 from isaaclab_teleop.agent_client import DEFAULT_PORT, AgentClient
 
-CUBE_SPACING = 0.053
+CUBE_SPACING = 0.0468
 """Vertical distance between the centers of two stacked cubes at rest [m]."""
-RELEASE_GAP = 0.002
+RELEASE_GAP = 0.003
 """Height above its resting place at which a cube is released [m], so it is never pressed into the cube below."""
 CLEARANCE = 0.08
 """Height above a cube center at which the end effector travels [m]."""
 MAX_STEP = 0.005
 """Farthest the commanded position moves in one control step [m]; the wrist joints cannot follow faster."""
+SLOW_HEIGHT = 0.015
+"""Height above its release point from which a held cube descends at ``SLOW_STEP`` [m]."""
+SLOW_STEP = 0.001
+"""Farthest the commanded position moves in one control step over the last ``SLOW_HEIGHT`` of a placement [m]."""
 MAX_TURN = 0.02
 """Farthest the commanded orientation turns in one control step [rad]."""
 OPEN, CLOSE = 1.0, -1.0
@@ -49,14 +53,21 @@ class Arm:
         if reply["episodes"] > self.episodes or reply["stopped"]:
             raise EpisodeEnded(reply)
 
-    def move(self, position: np.ndarray, orientation: np.ndarray, gripper: float, tolerance: float = 0.004) -> None:
+    def move(
+        self,
+        position: np.ndarray,
+        orientation: np.ndarray,
+        gripper: float,
+        tolerance: float = 0.004,
+        max_step: float = MAX_STEP,
+    ) -> None:
         """Walk the commanded pose to the target, then wait for the end effector to arrive."""
         # Either sign of a quaternion is the same orientation; interpolate toward the nearer one.
         alignment = float(np.dot(self.pose[3:], orientation))
         target = np.concatenate((position, math.copysign(1.0, alignment) * orientation))
         distance = float(np.linalg.norm(position - self.pose[:3]))
         turn = 2.0 * math.acos(min(1.0, abs(alignment) / float(np.linalg.norm(self.pose[3:]))))
-        count = max(1, math.ceil(distance / MAX_STEP), math.ceil(turn / MAX_TURN))
+        count = max(1, math.ceil(distance / max_step), math.ceil(turn / MAX_TURN))
         for pose in np.linspace(self.pose, target, count + 1)[1:]:
             self.pose = pose
             self.step(gripper)
@@ -77,7 +88,7 @@ def grasp_orientation(cube_orientation: np.ndarray) -> np.ndarray:
 
 def stack(arm: Arm) -> None:
     """Place cube 2 on cube 1 and cube 3 on cube 2, then wait for the task to end the episode."""
-    above = np.array((0.0, 0.0, CLEARANCE))
+    above, slow = np.array((0.0, 0.0, CLEARANCE)), np.array((0.0, 0.0, SLOW_HEIGHT))
     for upper, lower in ((1, 0), (2, 1)):
         pick = arm.observations["cube_positions"].reshape(3, 3)[upper].astype(float)
         orientation = grasp_orientation(arm.observations["cube_orientations"].reshape(3, 4)[upper])
@@ -85,9 +96,14 @@ def stack(arm: Arm) -> None:
         arm.move(pick, orientation, OPEN)
         arm.step(CLOSE, steps=12)
         arm.move(pick + above, orientation, CLOSE)
-        place = arm.observations["cube_positions"].reshape(3, 3)[lower] + (0.0, 0.0, CUBE_SPACING + RELEASE_GAP)
+        # Aim the held cube, not the fingertips: it sits a few millimeters off them in the grip.
+        cubes = arm.observations["cube_positions"].reshape(3, 3)
+        in_grip = arm.observations["eef_pose"][:3] - cubes[upper]
+        place = cubes[lower] + (0.0, 0.0, CUBE_SPACING + RELEASE_GAP) + in_grip
         arm.move(place + above, orientation, CLOSE)
-        arm.move(place, orientation, CLOSE)
+        # The arm overshoots the end of a fast descent by a few millimeters, enough to press on the cubes below.
+        arm.move(place + slow, orientation, CLOSE)
+        arm.move(place, orientation, CLOSE, tolerance=0.001, max_step=SLOW_STEP)
         arm.step(OPEN, steps=12)
         arm.move(place + above, orientation, OPEN)
     arm.step(OPEN, steps=40)
