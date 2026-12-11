@@ -184,7 +184,7 @@ class AgentClient:
         self.close()
 
     def describe(self) -> dict[str, Any]:
-        """Return the action layout and the shape of every observation."""
+        """Return the action layout, the shape of every observation, and the duration of a control step."""
         return self._request({"op": "describe"})
 
     def status(self) -> dict[str, Any]:

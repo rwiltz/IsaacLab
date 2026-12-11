@@ -95,7 +95,7 @@ def test_agent_reads_the_task_and_gives_its_action_for_the_steps_it_asks():
     finally:
         env.close()
     assert info["action"] == {"dim": 1, "description": "cart effort"} and info["wait"]
-    assert info["observation_shapes"] == {"joint_pos": [2]}
+    assert info["observation_shapes"] == {"joint_pos": [2]} and info["step_dt"] == pytest.approx(env.step_dt)
     assert before["joint_pos"].shape == (2,) and (info["step"], info["episodes"]) == (0, 0)
     assert (acted["applied_steps"], acted["step"], acted["episode_step"], acted["reset"]) == (3, 3, 3, False)
     assert acted["observations"]["joint_pos"][0] != before["joint_pos"][0]  # The cart moved

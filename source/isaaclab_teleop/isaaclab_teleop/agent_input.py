@@ -86,7 +86,9 @@ def agent_action(
         start=server.start,
         close=server.close,
     )
-    return mdp2.Action(term, inputs={**(inputs or {}), **_LIFECYCLE}, outputs=dict(outputs))
+    return mdp2.Action(
+        term, inputs={**(inputs or {}), **_LIFECYCLE}, outputs=dict(outputs), params={"step_dt": mdp2.step_dt}
+    )
 
 
 @dataclass
@@ -292,4 +294,10 @@ class _AgentServer:
     def _describe(self) -> dict[str, Any]:
         shapes = {name: list(self._inputs[name].shape[1:]) for name in self._names}
         action = {"dim": self._action_dim, "description": self._description}
-        return {"protocol": PROTOCOL_VERSION, "action": action, "observation_shapes": shapes, "wait": self._wait}
+        return {
+            "protocol": PROTOCOL_VERSION,
+            "action": action,
+            "observation_shapes": shapes,
+            "step_dt": self._inputs["step_dt"],
+            "wait": self._wait,
+        }
