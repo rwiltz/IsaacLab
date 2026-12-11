@@ -430,6 +430,34 @@ the keyboard this way:
 
    uv run --extra teleop scripts/environments/teleoperation/teleop_franka_reach_mdp2.py --viz newton
 
+An agent in another process
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:func:`~isaaclab_teleop.agent_action` returns the same kind of action for a program that runs in its own process,
+such as one that runs model-written code. The agent reads the fields that the task names for it and gives the
+actions of the task that the action names:
+
+.. code-block:: python
+
+   "agent": agent_action({"arm": mdp2.actions.arm}, 7, inputs={"joint_pos": robot.joint_pos}),
+
+It connects with :class:`~isaaclab_teleop.AgentClient`, which needs only NumPy:
+
+.. code-block:: python
+
+   from isaaclab_teleop.agent_client import AgentClient
+
+   with AgentClient() as agent:
+       observations = agent.observe()
+       reply = agent.act(action, steps=10, observe=True)  # Returns once the steps ran or the episode ended
+       agent.reset()
+
+By default a step waits for the agent's command, so the agent takes all the time it needs. With ``wait=False`` the
+steps go on, such as next to an operator who drives other actions of the task: a command applies from the step after
+it arrives until the next one replaces it. Every reply carries the step counters, the number of finished episodes,
+and how the last one ended. ``scripts/environments/agent_input/franka_reach_mdp2.py`` steps
+``Isaac-Reach-Franka-MDP2`` this way, and ``franka_reach_agent.py`` next to it is its agent.
+
 Keyboard, gamepad and SpaceMouse devices are supported. A device that needs an XR presentation, the recording of
 demonstrations, and handing the actions back to the policy within an episode are not supported for MDP2 tasks yet.
 

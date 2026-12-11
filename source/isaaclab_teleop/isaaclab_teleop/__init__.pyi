@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 __all__ = [
+    "AgentClient",
+    "AgentError",
     "CLOUDXR_AVP_ENV",
     "CLOUDXR_JS_ENV",
     "CLOUDXR_STANDALONE_ENV",
@@ -26,6 +28,7 @@ __all__ = [
     "XrCameraFeedLayoutCfg",
     "XrAnchorRotationMode",
     "XrCfg",
+    "agent_action",
     "create_haptic_feedback_driver",
     "check_system_requirements",
     "cloudxr_eula_accepted",
@@ -41,6 +44,8 @@ __all__ = [
     "teleop_action",
 ]
 
+from .agent_client import AgentClient, AgentError
+from .agent_input import agent_action
 from .control_events import TELEOP_CONTROL_CHANNEL_UUID, ControlEvents, SupportsControlEvents, poll_control_events
 from .device_pipelines import (
     se2_gamepad_teleop_cfg,

@@ -9,6 +9,7 @@ isaaclab_teleop
 
   .. autosummary::
 
+    AgentClient
     IsaacTeleopCfg
     IsaacTeleopDevice
     XrCameraFeedCfg
@@ -30,6 +31,7 @@ isaaclab_teleop
 
   .. autosummary::
 
+    agent_action
     create_isaac_teleop_device
     create_haptic_feedback_driver
     remove_camera_configs
@@ -120,6 +122,11 @@ MDP2 Tasks
 See :ref:`isaac-teleop-mdp2` for the workflow.
 
 .. autofunction:: teleop_action
+
+.. autofunction:: agent_action
+
+.. autoclass:: AgentClient
+    :members:
 
 Haptic Feedback
 ---------------
