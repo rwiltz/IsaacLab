@@ -7,6 +7,7 @@
 
 import socket
 import threading
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -16,6 +17,7 @@ import pytest
 import torch
 from isaaclab_experimental import mdp2
 from isaaclab_teleop import AgentClient, AgentError, agent_action
+from isaaclab_teleop.agent_client import encode_message
 
 from isaaclab.utils import replace
 
@@ -193,3 +195,31 @@ def test_task_that_does_not_wait_steps_on_and_takes_the_latest_command():
     assert replaced["applied_steps"] >= 2 and not replaced["reset"]
     # Each action holds from the step after its command until the next command's.
     assert sorted(set(seen), key=seen.index) == [CALLER, 0.5, 0.75]
+
+
+def test_stop_ends_the_program_although_the_agent_disconnects_at_once():
+    """A stop request ends the stepping program even when its agent is gone before the task reads it."""
+
+    def agent() -> None:
+        for _ in range(300):  # The task listens from its first step on
+            try:
+                connection = socket.create_connection(("127.0.0.1", port))
+            except ConnectionRefusedError:
+                time.sleep(0.1)
+                continue
+            with connection:
+                connection.sendall(encode_message({"op": "stop"}))
+            return
+
+    env, port = make_env()
+    try:
+        env.reset()
+        thread = threading.Thread(target=agent, daemon=True)
+        thread.start()
+        with pytest.raises(SystemExit) as stopped:
+            for _ in range(3):
+                env.step(torch.full((NUM_ENVS, 1), CALLER, device=env.device))
+        assert stopped.value.code == 0
+        thread.join(timeout=30.0)
+    finally:
+        env.close()

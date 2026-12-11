@@ -123,6 +123,7 @@ class _AgentServer:
         self._command: _Command | None = None
         self._last = np.zeros(action_dim, dtype=np.float32)  # The action of a step that runs without a new one
         self._post: Callable | None = None
+        self._stopping = False
         self._inputs: dict[str, Any] = {}
         self._step = 0
         self._episode_start: int | None = None
@@ -154,13 +155,14 @@ class _AgentServer:
                 reply = {"applied_steps": step - command.start, "reset": ended, "stopped": False}
                 self._send(reply, self._observations(command.observe) if command.observe else None)
         # A command whose reply is pending holds the later requests back; without a command, a waiting term blocks.
-        while self._command is None or not self._command.wait:
+        while not self._stopping and (self._command is None or not self._command.wait):
             blocking = self._wait and self._command is None
             if not self._poll(_WAIT_SLICE_S if blocking else 0.0) and not blocking:
                 break
-        if self._command is None:
+        if self._command is not None:
+            self._last = self._command.action
+        elif not self._stopping:
             return None
-        self._last = self._command.action
         return np.tile(self._last, (len(inputs["episode_length"]), 1))
 
     def close(self) -> None:
@@ -251,8 +253,9 @@ class _AgentServer:
             elif operation == "stop":
                 self._send({"stopped": True})
                 self._post(_stop)
-                # The step that waits for the agent runs once more, and the next one ends the program.
-                self._command = _Command(self._last, self._step, self._step + 1, wait=False)
+                # The step that waits for the agent runs on, so that the next one ends the program. A flag and not
+                # a command, which would end with the connection of an agent that disconnects at once.
+                self._stopping = True
             elif operation == "release":
                 raise ValueError("An MDP2 task cannot take its actions back from the agent within an episode.")
             else:
