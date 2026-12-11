@@ -457,6 +457,8 @@ steps go on, such as next to an operator who drives other actions of the task: a
 it arrives until the next one replaces it. Every reply carries the step counters, the number of finished episodes,
 and how the last one ended. ``scripts/environments/agent_input/franka_reach_mdp2.py`` steps
 ``Isaac-Reach-Franka-MDP2`` this way, and ``franka_reach_agent.py`` next to it is its agent.
+``franka_stack_mdp2.py`` and ``franka_stack_agent.py`` do the same for ``Isaac-Stack-Cube-Franka-IK-Abs-MDP2``,
+whose agent gives the pose of the end effector and a gripper command, and reads the cubes' poses.
 
 Keyboard, gamepad and SpaceMouse devices are supported. A device that needs an XR presentation, the recording of
 demonstrations, and handing the actions back to the policy within an episode are not supported for MDP2 tasks yet.
