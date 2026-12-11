@@ -39,6 +39,7 @@ isaaclab_teleop
     se3_gamepad_teleop_cfg
     se3_keyboard_teleop_cfg
     se3_spacemouse_teleop_cfg
+    teleop_action
 
 Configuration
 -------------
@@ -112,6 +113,13 @@ SpaceMouse
 .. autofunction:: se2_spacemouse_teleop_cfg
 
 .. autofunction:: se3_spacemouse_teleop_cfg
+
+MDP2 Tasks
+----------
+
+See :ref:`isaac-teleop-mdp2` for the workflow.
+
+.. autofunction:: teleop_action
 
 Haptic Feedback
 ---------------

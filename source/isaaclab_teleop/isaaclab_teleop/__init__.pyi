@@ -38,6 +38,7 @@ __all__ = [
     "se3_gamepad_teleop_cfg",
     "se3_keyboard_teleop_cfg",
     "se3_spacemouse_teleop_cfg",
+    "teleop_action",
 ]
 
 from .control_events import TELEOP_CONTROL_CHANNEL_UUID, ControlEvents, SupportsControlEvents, poll_control_events
@@ -72,4 +73,5 @@ from .ovxr_cfg import OvLibrariesXrCameraFeedCfg, OvLibrariesXrCfg, OvLibrariesX
 from .ovxr_renderer import OvxrRendererCfg  # noqa: F401
 from .session_lifecycle import cloudxr_eula_accepted
 from .system_check import SystemCheckItem, SystemCheckResult, check_system_requirements
+from .teleop_input import teleop_action
 from .xr_cfg import XrAnchorRotationMode, XrCfg, remove_camera_configs

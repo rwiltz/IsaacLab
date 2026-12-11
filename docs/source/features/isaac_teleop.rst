@@ -393,6 +393,47 @@ The workflow is:
 #. Generate more demonstrations and train a policy with :ref:`teleoperation-imitation-learning`.
 
 
+.. _isaac-teleop-mdp2:
+
+Teleoperate an MDP2 Task
+------------------------
+
+A task written with :ref:`MDP2 <mdp2>` takes an operator's input as one more action of its configuration, and needs
+no teleoperation loop. :func:`~isaaclab_teleop.teleop_action` returns that action for an Isaac Capture device: it
+polls the device once per control step and stands in for the policy for the actions of the task that it names, so
+the task scales, clips and applies the operator's action as it does a policy's.
+
+.. code-block:: python
+
+   from isaaclab_experimental import mdp2
+   from isaaclab_teleop import se3_keyboard_teleop_cfg, teleop_action
+
+   actions = {
+       "arm": mdp2.DirectAction(robot.joint_pos_target, subset=arm_joints, offset=robot.default_joint_pos, scale=0.5),
+       "teleop": teleop_action(
+           se3_keyboard_teleop_cfg(gripper_term=False),
+           {"arm": mdp2.actions.arm},
+           inputs={"robot": robot},
+           retarget=to_arm_action,  # (device action, robot) -> the arm action of every world
+       ),
+   }
+
+Any program that steps the task then runs the teleoperation, such as ``isaaclab zero_agent`` or ``isaaclab play``.
+The step waits, without advancing the physics, while the operator has paused or the device has no frame, and the
+operator's reset starts new episodes in every world. ``retarget`` turns the device's action into the task's action
+space; without it, every world gets the device's action as it is.
+
+``scripts/environments/teleoperation/teleop_franka_reach_mdp2.py`` moves the hand of ``Isaac-Reach-Franka-MDP2`` from
+the keyboard this way:
+
+.. code-block:: bash
+
+   uv run --extra teleop scripts/environments/teleoperation/teleop_franka_reach_mdp2.py --viz newton
+
+Keyboard, gamepad and SpaceMouse devices are supported. A device that needs an XR presentation, the recording of
+demonstrations, and handing the actions back to the policy within an episode are not supported for MDP2 tasks yet.
+
+
 .. _isaac-teleop-control-states:
 
 Teleop Control States (Start / Stop / Reset)
