@@ -400,8 +400,8 @@ Teleoperate an MDP2 Task
 
 A task written with :ref:`MDP2 <mdp2>` takes an operator's input as one more action of its configuration, and needs
 no teleoperation loop. :func:`~isaaclab_teleop.teleop_action` returns that action for an Isaac Capture device: it
-polls the device once per control step and stands in for the policy for the actions of the task that it names, so
-the task scales, clips and applies the operator's action as it does a policy's.
+polls the device where each control step starts and stands in for the policy for the actions of the task that it
+names, so the task scales, clips and applies the operator's action as it does a policy's.
 
 .. code-block:: python
 
@@ -428,7 +428,10 @@ the keyboard this way:
 
 .. code-block:: bash
 
-   uv run --extra teleop scripts/environments/teleoperation/teleop_franka_reach_mdp2.py --viz newton
+   uv run --extra teleop python scripts/environments/teleoperation/teleop_franka_reach_mdp2.py --viz newton
+
+Keyboard, gamepad and SpaceMouse devices are supported. A device that needs an XR presentation, the recording of
+demonstrations, and handing the actions back to the policy within an episode are not supported for MDP2 tasks yet.
 
 An agent in another process
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -441,7 +444,7 @@ actions of the task that the action names:
 
    "agent": agent_action({"arm": mdp2.actions.arm}, 7, inputs={"joint_pos": robot.joint_pos}),
 
-It connects with :class:`~isaaclab_teleop.AgentClient`, which needs only NumPy:
+It connects with :class:`~isaaclab_teleop.AgentClient`, whose module imports only the standard library and NumPy:
 
 .. code-block:: python
 
@@ -452,16 +455,21 @@ It connects with :class:`~isaaclab_teleop.AgentClient`, which needs only NumPy:
        reply = agent.act(action, steps=10, observe=True)  # Returns once the steps ran or the episode ended
        agent.reset()
 
-By default a step waits for the agent's command, so the agent takes all the time it needs. With ``wait=False`` the
-steps go on, such as next to an operator who drives other actions of the task: a command applies from the step after
-it arrives until the next one replaces it. Every reply carries the step counters, the number of finished episodes,
-and how the last one ended. ``scripts/environments/agent_input/franka_reach_mdp2.py`` steps
-``Isaac-Reach-Franka-MDP2`` this way, and ``franka_reach_agent.py`` next to it is its agent.
+By default a step waits for the agent's command, so the agent takes all the time it needs. With
+``on_missing=mdp2.OnMissing.HOLD`` the steps go on, such as next to an operator who drives other actions of the task:
+a command applies from the step after it arrives until the next one replaces it. Every reply carries the step
+counters, the number of finished episodes, and how the last one ended.
+
+``scripts/environments/agent_input/franka_reach_mdp2.py`` steps ``Isaac-Reach-Franka-MDP2`` this way, and
+``franka_reach_agent.py`` next to it is its agent:
+
+.. code-block:: bash
+
+   uv run --extra teleop python scripts/environments/agent_input/franka_reach_mdp2.py --viz newton
+   uv run --extra teleop python scripts/environments/agent_input/franka_reach_agent.py --stop
+
 ``franka_stack_mdp2.py`` and ``franka_stack_agent.py`` do the same for ``Isaac-Stack-Cube-Franka-IK-Abs-MDP2``,
 whose agent gives the pose of the end effector and a gripper command, and reads the cubes' poses.
-
-Keyboard, gamepad and SpaceMouse devices are supported. A device that needs an XR presentation, the recording of
-demonstrations, and handing the actions back to the policy within an episode are not supported for MDP2 tasks yet.
 
 
 .. _isaac-teleop-control-states:

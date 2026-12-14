@@ -12,8 +12,8 @@ task; start ``franka_stack_agent.py`` next to it:
 
 .. code-block:: bash
 
-    uv run scripts/environments/agent_input/franka_stack_mdp2.py --viz newton
-    uv run scripts/environments/agent_input/franka_stack_agent.py --stop
+    uv run --extra teleop python scripts/environments/agent_input/franka_stack_mdp2.py --viz newton
+    uv run --extra teleop python scripts/environments/agent_input/franka_stack_agent.py --stop
 """
 
 # Warp captures ``enable_backward`` when a module is created, which happens at import
