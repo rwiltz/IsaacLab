@@ -9,7 +9,7 @@ import gymnasium as gym
 import isaaclab_tasks_experimental  # noqa: F401
 import pytest
 import torch
-from isaaclab_tasks_experimental.mdp2.stack import mdp as stack
+from isaaclab_tasks_experimental.mdp2.stack_ik_abs import mdp as stack
 
 from isaaclab_tasks.utils import resolve_task_config
 

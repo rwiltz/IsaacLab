@@ -29,7 +29,7 @@ import sys  # noqa: E402
 
 import gymnasium as gym  # noqa: E402
 from isaaclab_experimental import mdp2  # noqa: E402
-from isaaclab_tasks_experimental.mdp2.stack.config.franka.franka_stack_env_cfg import (  # noqa: E402
+from isaaclab_tasks_experimental.mdp2.stack_ik_abs.config.franka.franka_stack_env_cfg import (  # noqa: E402
     TASK,
     FrankaStackEnvCfg,
 )
