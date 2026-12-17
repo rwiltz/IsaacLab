@@ -186,9 +186,9 @@ The ``B`` / ``P`` / ``R`` start/pause/reset keys work with every pipeline, inclu
 and gamepad ones: :class:`~isaaclab_teleop.IsaacTeleopDevice` reads them from the focused visualizer
 window.
 
-Tasks marked **Requires Isaac Sim** need the ``isaacsim`` extra (for example,
-``uv run --extra teleop,isaacsim``): RMPFlow tasks load Isaac Sim's ``lula`` library, and
-suction-gripper tasks run only on Isaac Sim PhysX.
+Tasks marked **Requires Isaac Sim** use Isaac Sim's ``lula`` library for RMPFlow or its PhysX surface gripper.
+For right-arm suction stacking on Galbot without Isaac Sim, use
+``IsaacContrib-Stack-Cube-Galbot-Right-Arm-Suction-IK-Rel`` on Newton.
 
 .. list-table::
    :header-rows: 1
@@ -206,6 +206,14 @@ suction-gripper tasks run only on Isaac Sim PhysX.
      - Keyboard, SpaceMouse
      - Same as ``IsaacContrib-Stack-Cube-Franka-IK-Rel``; success requires the cubes stacked in
        the order named in the task ID.
+   * - ``IsaacContrib-Stack-Cube-Galbot-Left-Arm-Gripper-IK-Rel``
+     - Keyboard, SpaceMouse
+     - **Arm:** relative IK end-effector control.
+       **Gripper:** ``K`` on keyboard, left button on SpaceMouse.
+   * - ``IsaacContrib-Stack-Cube-Galbot-Left-Arm-Gripper-Visuomotor-IK-Rel``
+     - Keyboard, SpaceMouse
+     - Same as ``IsaacContrib-Stack-Cube-Galbot-Left-Arm-Gripper-IK-Rel`` in the camera scene of
+       ``IsaacContrib-Stack-Cube-Galbot-Left-Arm-Gripper-Visuomotor``.
    * - ``IsaacContrib-Stack-Cube-Galbot-Left-Arm-Gripper-RmpFlow``
 
        **Requires Isaac Sim.**
@@ -224,6 +232,10 @@ suction-gripper tasks run only on Isaac Sim PhysX.
      - Keyboard, SpaceMouse
      - **Arm:** end-effector pose via RMPFlow.
        **Suction:** ``K`` on keyboard, left button on SpaceMouse.
+   * - ``IsaacContrib-Stack-Cube-Galbot-Right-Arm-Suction-IK-Rel``
+     - Keyboard, SpaceMouse
+     - **Arm:** relative IK end-effector control on Newton.
+       **Suction:** ``K`` on keyboard, left button on SpaceMouse.
    * - ``IsaacContrib-Stack-Cube-Galbot-Left-Arm-Gripper-Visuomotor``
 
        **Requires Isaac Sim.**
@@ -235,6 +247,11 @@ suction-gripper tasks run only on Isaac Sim PhysX.
      - Keyboard, SpaceMouse
      - **Arm:** left-arm end-effector pose via RMPFlow.
        **Gripper:** ``K`` on keyboard, left button on SpaceMouse.
+   * - ``IsaacContrib-Place-Toy2Box-Agibot-Right-Arm-IK-Rel``
+     - Keyboard, SpaceMouse
+     - **Arm:** relative right-arm end-effector pose via differential IK on OVPhysX.
+       Lift the truck clear of the box rim before moving sideways.
+       **Gripper:** ``K`` on keyboard, left button on SpaceMouse.
    * - ``IsaacContrib-Place-Toy2Box-Agibot-Right-Arm-RmpFlow``
 
        **Requires Isaac Sim.**
@@ -242,14 +259,10 @@ suction-gripper tasks run only on Isaac Sim PhysX.
      - **Arm:** right-arm end-effector pose via RMPFlow.
        **Gripper:** ``K`` on keyboard, left button on SpaceMouse.
    * - ``IsaacContrib-Stack-Cube-UR10-Long-Suction-IK-Rel``
-
-       **Requires Isaac Sim.** **CPU simulation only:** pass ``--device cpu`` for teleoperation.
      - Keyboard, SpaceMouse
      - **Arm:** relative IK end-effector control.
        **Suction:** ``K`` on keyboard, left button on SpaceMouse.
    * - ``IsaacContrib-Stack-Cube-UR10-Short-Suction-IK-Rel``
-
-       **Requires Isaac Sim.** **CPU simulation only:** pass ``--device cpu`` for teleoperation.
      - Keyboard, SpaceMouse
      - Same as long-suction UR10 above with a shorter suction cup.
    * - ``Isaac-Reach-Franka`` with ``presets=diffik``
@@ -262,11 +275,10 @@ suction-gripper tasks run only on Isaac Sim PhysX.
 
 .. note::
 
-   Humanoid arms (e.g. Galbot, Agibot) have joint limits that inverse kinematics must respect.
-   The differential IK controller ignores these limits, so RMPFlow is preferred for teleoperating
-   them as it enforces joint limits while solving IK. Consequently, the arm may occasionally stop
-   responding when the commanded target pose is unreachable within those limits -- this is expected,
-   not a bug.
+   Differential IK leaves joint targets unbounded by default. The Galbot relative IK tasks and the AgiBot toy
+   placement IK task enable joint-limit avoidance and keep commanded positions inside the joint limits.
+   Actual joint positions can still deviate from these targets while the drives track them.
+   RMPFlow enforces limits while solving IK and can stop the arm at an unreachable target.
 
 
 Isaac Capture (XR Headset) Environments
@@ -389,7 +401,9 @@ The workflow is:
 #. Run ``isaaclab teleop record`` with the task and any selectors it needs.
 #. For XR tasks, connect your headset and press **Play**. For keyboard or SpaceMouse, click the
    viewer window and use the device directly.
-#. Successful demonstrations are written to the HDF5 file. OVXR recordings are state-only.
+#. Successful demonstrations are written to the HDF5 file. OVXR recordings include the task's
+   camera observations; cameras that render with OVRTX need a CUDA device, so ``--device cpu``
+   records without them (see :ref:`ovxr-teleoperation-record`).
 #. Generate more demonstrations and train a policy with :ref:`teleoperation-imitation-learning`.
 
 
@@ -419,10 +433,25 @@ names, so the task scales, clips and applies the operator's action as it does a 
    }
 
 Any program that steps the task then runs the teleoperation, such as ``isaaclab zero_agent`` or ``isaaclab play``.
-The step waits, without advancing the physics, while the operator has paused or the device has no frame, and the
-operator's reset starts new episodes in every world. Steps start no faster than real time, so that the operator sees
+The step waits, without advancing the physics, while the operator has paused or the device has no frame, or, with
+``start_active=False``, until the operator engages. Steps start no faster than real time, so that the operator sees
 the task at its own speed; ``real_time=False`` steps as fast as the device gives frames. ``retarget`` turns the
 device's action into the task's action space; without it, every world gets the device's action as it is.
+
+The operator's reset resets every world where the next step starts. For the program that steps the task to see the
+episodes end, and for an episode budget to record them, add :func:`~isaaclab_teleop.requested_reset` to the task's
+terminations: the episodes then end, as time-outs, in the step in which the operator asks.
+
+.. code-block:: python
+
+   terminations = {**terminations, "operator_reset": requested_reset(actions["teleop"])}
+
+The terminations of the task end an operator's episodes as they end a policy's. A time limit that suits training
+cuts an operator short, so a task for an operator usually drops it:
+
+.. code-block:: python
+
+   terminations = {**terminations, "time_out": None}
 
 ``scripts/environments/teleoperation/teleop_franka_reach_mdp2.py`` moves the hand of ``Isaac-Reach-Franka-MDP2`` from
 the keyboard this way:
@@ -458,16 +487,26 @@ It connects with :class:`~isaaclab_teleop.AgentClient`, whose module imports onl
 
 By default a step waits for the agent's command, so the agent takes all the time it needs. With
 ``on_missing=mdp2.OnMissing.HOLD`` the steps go on, such as next to an operator who drives other actions of the task:
-a command applies from the step after it arrives until the next one replaces it. Every reply carries the step
-counters, the number of finished episodes, and how the last one ended.
+a command applies from the step after it arrives until the next one replaces it, and the steps start no faster than
+real time unless ``real_time=False``. Every reply carries the step counters, the number of finished episodes, and
+how the last one ended.
+
+As for an operator, ``retarget`` turns the agent's action into the task's action space, so that the agent gives it
+in units of its own, such as joint targets in radians for an action that the task scales. The subsets and scene
+entities among ``inputs`` are for ``retarget`` alone; the agent reads the fields.
+:func:`~isaaclab_teleop.requested_reset` also takes this action: the agent's ``reset`` then ends the episodes as
+time-outs, which its reply reports. With ``stop_on_disconnect=True`` the program that steps the task ends when its
+agent disconnects, such as a simulator that the agent's process started.
 
 ``scripts/environments/agent_input/franka_reach_mdp2.py`` steps ``Isaac-Reach-Franka-MDP2`` this way, and
-``franka_reach_agent.py`` next to it is its agent:
+``franka_reach_agent.py`` next to it is its agent, which gives the arm's joint targets in radians:
 
 .. code-block:: bash
 
    uv run --extra teleop python scripts/environments/agent_input/franka_reach_mdp2.py --viz newton
    uv run --extra teleop python scripts/environments/agent_input/franka_reach_agent.py --stop
+
+The seed of the task is a value of its configuration: add ``env.seed=7`` to the first command for runs that repeat.
 
 ``franka_stack_mdp2.py`` and ``franka_stack_agent.py`` do the same for ``Isaac-Stack-Cube-Franka-IK-Abs-MDP2``,
 whose agent gives the pose of the end effector and a gripper command, and reads the cubes' poses.
@@ -613,7 +652,14 @@ machine locally:
      * - ``P``
        - Pause teleoperation (robot holds position).
      * - ``R``
-       - Reset the environment.
+       - Reset the environment and pause teleoperation.
+
+``R`` and the SpaceMouse right button reset the environment and leave teleoperation paused; another
+reset while paused does not resume it. Press ``B`` in the focused visualizer window to resume. The
+pause lets the operator get back into position before the robot follows their input again.
+Automatic resets keep teleoperation running: when the task ends an episode (for example, on
+success) and when the recording script resets after a successful demonstration. A script can reset
+the same way with :meth:`~isaaclab_teleop.IsaacTeleopDevice.reset`, which does not pause by default.
 
 Both paths flow through the same state machine, so
 :meth:`~isaaclab_teleop.IsaacTeleopDevice.request_start` /
@@ -744,22 +790,27 @@ Prerequisites
      cd /path/to/IsaacCapture
      ./install/plugins/so101_leader/so101_leader_plugin calibrate /dev/ttyACM0 so101_leader.calib
 
-  It runs two interactive steps (hold the arm at mid-range, then sweep every joint through its full
-  range) and writes the calibration file, which the plugin reads at startup to map raw encoder
-  values to joint angles. An existing LeRobot calibration ``.json`` can be passed instead. Running
-  without calibration produces incorrect joint mappings and the follower arm will not track the
-  leader.
+  It runs two interactive steps (hold the arm at mid-range with the gripper fully closed, then sweep
+  every joint through its full range) and writes the calibration file, which the plugin reads at
+  startup to map raw encoder values to joint angles. Running without calibration produces incorrect
+  joint mappings and the follower arm will not track the leader.
 
   .. figure:: ../_static/teleop/so101-leader-calibration-pose.jpg
      :width: 60%
-     :alt: SO-101 leader arm held in the mid-range calibration pose
+     :alt: SO-101 leader arm held in the mid-range calibration pose with the gripper fully closed
 
-     SO-101 leader arm in the mid-range pose used for the first calibration step.
+     SO-101 leader arm in the mid-range pose used for the first calibration step, with the gripper
+     fully closed.
 
-  .. tip::
+  .. important::
 
-     In the mid-range step, also set the gripper to the midpoint of its travel, as pictured.
-     Leaving it fully open or closed can produce an incorrect gripper mapping.
+     Close the gripper fully in the mid-range step, even though the plugin's prompt asks for the
+     middle of every joint's range. The task maps the leader's closed gripper onto the follower's
+     closed stop, so the leader's full travel opens and closes the follower's jaw.
+     A calibration taken with the gripper at mid travel or open keeps the follower's jaw closed for
+     part of the leader's travel and stops it short of fully open; recalibrate if your file was made
+     that way. A LeRobot calibration ``.json`` sets the gripper's zero at the middle of its range, so
+     use the plugin's ``calibrate`` subcommand for this task.
 
 Run the simulation
 ^^^^^^^^^^^^^^^^^^
@@ -828,16 +879,17 @@ shortcuts:
    * - ``P``
      - Pause teleoperation (follower holds position).
    * - ``R``
-     - Reset the environment.
+     - Reset the environment and pause teleoperation.
 
 .. note::
 
    Pressing ``R`` both resets the environment **and pauses teleoperation** -- it does not resume
-   automatically. This is intentional: this task's joint-teleop pipeline mirrors the leader arm's
-   raw joint angles onto the follower with no re-anchoring or clutch, so resuming immediately after
-   a reset would snap the follower straight to wherever the physical leader arm currently is,
-   causing a sudden, large joint motion. Before pressing ``B`` to resume, move the physical leader
-   arm to match the follower's reset pose.
+   automatically, as with every operator reset (see :ref:`isaac-teleop-standalone`). This
+   matters most for this task: its joint-teleop pipeline mirrors the leader arm's raw joint angles
+   onto the follower with no re-anchoring or clutch, so resuming immediately after a reset would
+   snap the follower straight to wherever the physical leader arm currently is, causing a sudden,
+   large joint motion. Before pressing ``B`` to resume, move the physical leader arm to match the
+   follower's reset pose.
 
 Move the physical SO-101 leader arm and the simulated follower will mirror its joint angles in real
 time. To record demonstrations from this task, run ``scripts/tools/record_demos.py`` with the same
